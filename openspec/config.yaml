@@ -1,0 +1,39 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  本项目用于本科毕设、Java 后端学习与 2027 年春招。先读 docs/pet-handoff/README.md 和最新学习进度。
+  Spring Boot 单体、Vue 3、HTTP/JSON、Swagger、MySQL、Redis。使用成熟 JWT 库和 MVC 拦截器，不引入 Spring Security。
+  业务层校验数据归属，房间防重由数据库事务和约束保障。业务范围待 Day 01 确认。
+skillsScope: project
+rules:
+  tasks:
+    - 标明独立练习、共同审查和验证步骤，写明可观察的验收结果。
+operations:
+  apply:
+    guidance:
+      - 中文先讲原理，留出独立练习机会，再共同调试。只勾选实际完成的任务，记录验证结果、未解决的问题及下一步。
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
