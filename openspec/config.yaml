@@ -2,14 +2,25 @@ schema: spec-driven
 
 context: |
   Language: zh-CN
-  All artifacts must be written in zh-CN.
-  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  需求确认后再编写变更设计。所有新增或更新的变更文档、规格和归档说明均使用简体中文，包括自拟标题、表头和示例说明。
+  保留 OpenSpec 要求的结构标题和关键字（如 SHALL、WHEN、THEN），以及文件名、技术专名、路径和代码标识符。固定英文标题下直接写中文。
+  面向初学者，先说结论，再用短句、步骤或小表格解释。术语首次出现时用一句话说明。只写本次变更，未确定的内容标为待确认。
   本项目用于本科毕设、Java 后端学习与 2027 年春招。先读 docs/pet-handoff/README.md 和最新学习进度。
   Spring Boot 单体、Vue 3、HTTP/JSON、Swagger、MySQL、Redis。使用成熟 JWT 库和 MVC 拦截器，不引入 Spring Security。
   业务层校验数据归属，房间防重由数据库事务和约束保障。业务范围待 Day 01 确认。
 skillsScope: project
 rules:
+  proposal:
+    - 用几句话写清谁遇到了什么问题、本次要做什么、哪些不做。实现细节放在设计文档。
+  specs:
+    - 每条需求写清角色、操作和可观察结果。用简短中文场景说明正常流程和关键异常，避免描述内部代码。
+  design:
+    - 在 design.md 中写开发概要设计。先用一句话说明目标，再按顺序列出用户操作、后端处理和返回结果。
+    - 简述涉及的模块及职责、关键业务规则和设计理由。只在相关时说明数据表、关键字段、权限、事务或缓存。复杂流程可用简短 Mermaid 图。
+    - 在同一文档中写 API 设计。用表格逐项列出用途、HTTP 方法与路径、允许角色、关键参数（位置、类型、是否必填）、成功响应和常见错误状态码及原因。
+    - 仅为关键接口给出最小请求和响应示例，字段与后续 Swagger 文档保持一致。没有接口变更时写明“本次无接口变更”，不虚构接口。
   tasks:
+    - 按实现顺序列出简短的中文任务，每项只描述一个可验证的结果。
     - 标明独立练习、共同审查和验证步骤，写明可观察的验收结果。
 operations:
   apply:
