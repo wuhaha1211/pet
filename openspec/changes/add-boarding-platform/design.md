@@ -30,10 +30,13 @@ flowchart LR
 ### 关键取舍
 
 - 身份与权限。密码加盐哈希；成熟 JWT 库验签，Redis 保存会话，退出或禁用时撤销。单靠令牌过期无法立即下线。拦截器查角色，业务层从会话获取主人或门店，拒绝跨账号读写。图片同样检查归属。
-- 预约。只查空房再写入会发生并发冲突。在同一事务内锁定房间、复核可用性、保存订单单价和金额、按晚写占用表。房间编号与日期联合唯一，离店日不写入。冲突整单回滚。拒绝、取消、退款只删除本单占用。
+- 房名。新增或改名先去首尾空白，再按 (merchant_id, room_name) 联合唯一校验。不同店铺可重名，同店与其他房间重名返回 409。改名时排除当前房间。数据库唯一约束处理并发冲突。
+- 预约。房间关联 room_unit，隔间编号在房内唯一，unit_id 全局唯一。独立房生成 1 位，共享房生成 2～6 个物理分隔位。猫狗分房。事务内锁定房间，按编号选首个在入住日至离店日前全程空闲的隔间，记录订单隔间、每宠每晚单价和金额。提交预约时每晚写一条占用，关联订单、宠物和隔间，离店日不写入。占用表分别设置 (unit_id, occupy_date) 和 (pet_id, occupy_date) 两个唯一约束，后者跨店生效。任一冲突返回 409。无连续空位返回 409，禁止拼接不同隔间。冲突整单回滚。拒绝、取消、退款只删除本单占用。
 - 订单。更新时要求当前状态匹配，审核与支付分别检查提交后 24 小时和审核通过后 30 分钟的期限。定时任务清理超时单，接口同时检查期限。支付记录按订单和操作类型唯一，重复请求不重复记账。金额用 BigDecimal 和 DECIMAL。
+- 照护。按订单逐日检查，含入住日、不含离店日。每天至少一条照护记录且其中至少一条带照片。单条无图允许发布，当天尚无带图记录时标记当日未达标。离店日记录与照片选填，离店登记仍需记录健康状况。
+- 更正。已发布记录禁止修改或删除。通过原照护接口追加新记录，correct_record_id 指向同一订单的原记录，普通记录该字段为空。时间轴保留原文并标明更正关系。
 - 数据。用户关联宠物，商家关联一家门店及多个房间。订单关联多条照护、异常、支付记录及最多一条评价。评价表的订单号唯一。隐藏保留原因、操作者和时间。初期直接查询公开评分平均值，避免另存均分导致不同步。Redis 只缓存商家基础资料，更新提交后删缓存。
-- 看板。订单按创建日计数，收入按完成日汇总已完成订单实付额。默认展示近七天趋势，平台可补充猫狗占比与热门商家排行。商家看今日预约、在住数、空房数及本月收入。无数据时显示零或空图。
+- 看板。订单按创建日计数，收入按完成日汇总已完成订单实付额。默认展示近七天趋势，平台可补充猫狗占比与热门商家排行。商家看今日预约、在住数、完全空闲房间数、可用隔间数及本月收入。无数据时显示零或空图。
 
 ### 核心 API 清单
 
@@ -46,14 +49,14 @@ flowchart LR
 | 建档 | POST /pets | 主人 | name、species 字符串，vaccinated 布尔，age? 整数 | 201 宠物编号 | 400 类型不支持 |
 | 申请入驻 | POST /merchants | 商家 | name、manager、phone、address、hours、license 字符串，photos 字符串数组 | 201 待审核 | 409 重复门店 |
 | 入驻审核 | POST /admin/merchants/{id}/audit | 管理员 | approved 布尔，reason? 字符串，驳回必填 | 审核状态 | 409 已处理 |
-| 设置房间 | POST /rooms | 商家 | species 字符串，price 十进制 | 201 房间编号 | 403 未获批 |
-| 查空房 | GET /rooms | 主人 | 查询 merchantId 整数，start、end 日期 | 房间列表 | 400 日期错误 |
-| 预约 | POST /orders | 主人 | petId、roomId 整数，start、end 日期 | 201 订单摘要 | 409 占用冲突 |
+| 设置房间 | POST /rooms | 商家 | roomName 字符串 1～16 字，species 猫或狗，roomType 独立或共享，capacity 整数，price 正数至多两位小数 | 201 房间编号 | 403 未获批，409 同店房名重复 |
+| 查空房 | GET /rooms | 主人 | 查询 merchantId 整数，start、end 日期 | 房型、容量、全程可用隔间数、每宠每晚单价 | 400 日期错误 |
+| 预约 | POST /orders | 主人 | petId、roomId 整数，start、end 日期 | 201 订单摘要及隔间号 | 409 宠物预约重叠或隔间占用冲突 |
 | 审核预约 | POST /orders/{id}/audit | 商家 | approved 布尔 | 订单状态 | 409 超时 |
 | 付款、取消 | POST /orders/{id}/pay、/orders/{id}/cancel | 主人 | 无 | 状态及支付或退款金额 | 409 状态冲突 |
 | 入住、离店 | POST /orders/{id}/check-in、/orders/{id}/check-out | 商家 | health 字符串，notes? 字符串 | 状态及时间 | 409 非法流转 |
 | 拒绝入住 | POST /orders/{id}/reject-entry | 商家 | reason 字符串 | 已退款 | 409 已入住 |
-| 照护、上报 | POST /orders/{id}/care、/orders/{id}/incidents | 商家 | details 对象，photos? 字符串数组 | 201 记录编号 | 409 未入住 |
+| 照护、上报 | POST /orders/{id}/care、/orders/{id}/incidents | 商家 | details 对象，photos? 字符串数组，仅照护更正时传 correctRecordId 整数 | 201 记录编号 | 409 未入住 |
 | 跟进异常 | PATCH /incidents/{id} | 商家 | status、details 字符串 | 当前进度 | 400 无效进度 |
 | 查看动态 | GET /orders/{id}/timeline | 主人、本店 | 无 | 照护与异常列表 | 403 越权 |
 | 评价 | POST /orders/{id}/review | 主人 | rating 整数，text? 字符串 | 201 评价编号 | 409 未完成或重复 |
@@ -72,7 +75,7 @@ flowchart LR
 每晚 80 元，返回 4 晚合计金额。
 
 ```json
-{"id":42,"status":"PENDING_REVIEW","amount":320.00}
+{"id":42,"unitNo":1,"status":"PENDING_REVIEW","amount":320.00}
 ```
 
 **离店后评价**　POST /api/orders/42/review
