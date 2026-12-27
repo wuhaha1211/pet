@@ -89,7 +89,9 @@ flowchart LR
 | 评价管理 | PATCH /admin/reviews/{id} | 管理员 | visible 布尔，reason? 字符串，隐藏必填 | 可见状态 | 400 缺少原因 |
 | 账号管理 | PATCH /admin/users/{id} | 管理员 | enabled 布尔 | 启用状态 | 404 用户不存在 |
 | 监管订单 | GET /admin/orders | 管理员 | 查询 merchantId? 整数、date? 日期、status? 字符串 | 订单与收退款明细 | 400 日期无效 |
-| 发布、下线公告 | POST /admin/notices、PATCH /admin/notices/{id} | 管理员 | 发布传 text 字符串，下线传 visible 布尔 | 公告状态 | 404 公告不存在 |
+| 发布、下线公告 | POST /admin/notices、PATCH /admin/notices/{id} | 管理员 | title、content、noticeType、audience、pinned 必填，publishedAt 省略时立即生效，下线传 visible=false | 公告状态 | 404 公告不存在 |
+| 公告列表 | GET /notices | 登录用户 | 受众由会话角色确定 | 仅返回可见且已生效的匹配公告，按置顶、生效时间、编号降序 | 401 未登录 |
+| 追溯操作 | GET /admin/operation-logs | 管理员 | targetType、targetId | 按操作时间及编号查询历史 | 403 非管理员 |
 | 看板 | GET /dashboard | 商家、管理员 | 查询 start?、end? 日期 | 指标与趋势 | 400 日期无效 |
 
 **预约示例**　POST /api/orders

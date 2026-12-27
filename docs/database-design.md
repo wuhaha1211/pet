@@ -18,6 +18,7 @@ erDiagram
     room ||..o{ room_facility : "配备 room_id"
     merchant ||..o{ boarding_service : "提供 merchant_id"
     sys_user ||..o{ notice : "发布 publisher_id"
+    sys_user ||..o{ admin_operation_log : "操作 admin_id"
 ```
 
 ## 订单、隔间占用与支付
@@ -64,4 +65,4 @@ erDiagram
 - **占用**　同一笔订单锁定一个隔间。1 月 1 日入住、4 日离店只写 1、2、3 日。隔间与日期、宠物与日期分别唯一。三晚中任一晚冲突，整笔回滚。取消后订单仍在，占用可为零行。
 - **服务和支付**　order_service 连接订单和服务，保存购买时的价格。订单记录首笔金额，追加按批结算。退款关联原流水，target_id 含 0 占位值，不能直接作为服务明细外键。按订单汇总成功支付减退款，避免多条明细与流水联查造成金额倍增。
 - **照护和评价**　更正只能关联同订单的原记录。评价的 order_id 非空且唯一，所以一单可以未评价，最多评价一次。作者由订单追溯，review.operator_id 指管理员。
-- **待定项**　公告扩展仍为草案。评价表只保留最近的管理员操作，完整的隐藏和恢复历史需在实施前明确审计记录的存储方式。
+- **公告与审计**　公告按受众、生效时间和可见状态筛选。评价表保留最近的操作，完整历史写入 admin_operation_log。target_type 与 target_id 一起定位业务记录，不将同一列同时设为五张表的外键。

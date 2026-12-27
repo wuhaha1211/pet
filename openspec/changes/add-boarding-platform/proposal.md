@@ -19,7 +19,7 @@
 - `booking`: 房间、按晚预约、审核和支付退款
 - `care`: 入住、每日照护、异常和离店
 - `reviews`: 评价、违规处理和公开评分
-- `operations`: 入驻审核、订单监管、公告和分角色看板
+- `operations`: 入驻审核、订单监管、分众定时公告、管理员操作历史和分角色看板
 
 ### Modified Capabilities
 

@@ -347,9 +347,9 @@
 | incident_photo | incident_id | incident |
 | review_photo | review_id | review |
 
-## 系统公告表 notice（草案）
+## 系统公告表 notice
 
-已确认管理员可发布和下线。以下分类、角色范围、定时发布和置顶为待确认设计，暂不跟踪个人已读状态。
+管理员可立即或定时发布、置顶和下线公告。首版不跟踪个人已读状态。
 
 | 字段 | 类型 | 可空 | 用途与约束 |
 |---|---|---|---|
@@ -365,3 +365,19 @@
 | updated_at | DATETIME | 否 | 最近操作时间 |
 
 仅查询 visible=1、生效时间已到且受众匹配的公告。先按置顶、再按生效时间、最后按公告编号降序排列。下线后立即停止展示。
+
+## 管理员操作日志表 admin_operation_log
+
+| 字段 | 类型 | 可空 | 用途与约束 |
+|---|---|---|---|
+| log_id | BIGINT | 否 | 自增主键 |
+| admin_id | BIGINT | 否 | 外键，关联 sys_user.user_id，从会话获取 |
+| action | VARCHAR(32) | 否 | 操作类型，如隐藏评价、恢复评价 |
+| target_type | VARCHAR(32) | 否 | USER、MERCHANT、REVIEW、REVIEW_REPORT 或 NOTICE |
+| target_id | BIGINT | 否 | 对应业务记录编号，结合目标类型解析 |
+| before_status | VARCHAR(32) | 是 | 操作前状态，新建时为空 |
+| after_status | VARCHAR(32) | 否 | 操作后状态 |
+| reason | VARCHAR(255) | 是 | 隐藏评价、驳回入驻等需说明原因 |
+| created_at | DATETIME | 否 | 实际操作时间，区别于公告生效时间 |
+
+按 (target_type, target_id, created_at, log_id) 建索引。同一目标的历史按时间和日志编号排序。日志只追加，不记录密码、令牌或整份请求。
